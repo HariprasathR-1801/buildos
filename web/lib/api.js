@@ -30,11 +30,24 @@ export async function apiRequest(path, { method = "GET", body, isFormData = fals
     ? authHeaders()
     : authHeaders(body !== undefined ? { "Content-Type": "application/json" } : {});
 
-  const res = await fetch(`${API_URL}${path}`, {
-    method,
-    headers,
-    body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
-  });
+  let res;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
+    });
+  } catch {
+    const isHosted =
+      typeof window !== "undefined" &&
+      !["localhost", "127.0.0.1"].includes(window.location.hostname);
+    if (isHosted && API_URL.includes("localhost")) {
+      throw new Error(
+        "Backend API is not connected yet. Set NEXT_PUBLIC_API_URL in Netlify Environment Variables to your live backend URL and redeploy."
+      );
+    }
+    throw new Error("Cannot reach BuildOS server. Please check your internet or backend server.");
+  }
 
   if (res.status === 204) return null;
 

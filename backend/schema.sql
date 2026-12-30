@@ -324,7 +324,8 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'buildos_app') THEN
     CREATE ROLE buildos_app LOGIN PASSWORD 'change_me';
   END IF;
+  GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO buildos_app;
+  GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO buildos_app;
+EXCEPTION WHEN insufficient_privilege OR undefined_object THEN
+  NULL;
 END $$;
-
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO buildos_app;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO buildos_app;

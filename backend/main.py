@@ -93,6 +93,30 @@ app.add_middleware(
 
 bearer = HTTPBearer(auto_error=False)
 # In-memory WebSocket rooms per project_id (for single-process MVP; use Redis pub/sub to scale out)
+
+
+@app.on_event("startup")
+def auto_initialize_cloud_db():
+    """On fresh cloud DBs (e.g. Render), create schema and demo users if empty."""
+    try:
+        with psycopg.connect(DB_URL) as db:
+            has_users = db.execute("SELECT to_regclass('public.users')").fetchone()[0]
+            if not has_users:
+                base = Path(__file__).parent
+                for fname in ("schema.sql", "migrate_phase2.sql", "migrate_phase3.sql", "migrate_phase4.sql"):
+                    fpath = base / fname
+                    if fpath.exists():
+                        db.execute(fpath.read_text(encoding="utf-8"))
+                db.commit()
+            cnt = db.execute("SELECT count(*) FROM users").fetchone()[0]
+            if cnt == 0:
+                import seed_demo, seed_phase2, seed_phase3
+                seed_demo.main()
+                seed_phase2.main()
+                seed_phase3.main()
+    except Exception:
+        # Local `buildos_app` role intentionally lacks DDL privileges; ignore safely
+        pass
 rooms: dict[int, set[WebSocket]] = {}
 
 
