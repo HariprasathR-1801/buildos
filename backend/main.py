@@ -62,6 +62,9 @@ CORS_ORIGINS = [
     ).split(",")
     if origin.strip()
 ]
+CORS_ORIGIN_REGEX = os.environ.get(
+    "CORS_ORIGIN_REGEX", r"^https://.*\.(netlify\.app|vercel\.app)$"
+).strip() or None
 
 if not DB_URL:
     raise RuntimeError(
@@ -82,6 +85,7 @@ app = FastAPI(title="BuildOS API", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
+    allow_origin_regex=CORS_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
